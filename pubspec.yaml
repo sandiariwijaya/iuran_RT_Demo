@@ -1,0 +1,51 @@
+name: iuran_rt
+description: Aplikasi Iuran Kas RT (VERSI DEMO) - data warga, denah rumah, pembayaran, pengeluaran & laporan.
+publish_to: 'none'
+version: 2.0.14+29
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+  intl: any
+  crypto: ^3.0.3
+  excel: ^4.0.6
+  pdf: ^3.11.1
+  fl_chart: '>=0.68.0 <0.71.0'
+  file_picker: ^8.1.2
+  open_filex: ^4.5.0
+  share_plus: ^10.1.4
+  http: ^1.2.2
+  android_id: ^0.4.0
+  printing: ^5.13.4
+  image: ^4.2.0
+  archive: any
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icon_fg.png"
+  min_sdk_android: 21
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
