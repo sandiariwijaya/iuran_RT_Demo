@@ -1,0 +1,99 @@
+name: Build APK Iuran RT Demo
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.27.4'
+          cache: true
+
+      - name: Siapkan folder android (dibuat otomatis jika belum ada)
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org id.iuranrtdemo --project-name iuran_rt .
+            rm -rf test
+          fi
+
+      - name: Nama aplikasi & izin
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Iuran RT Demo"/' $M
+          # matikan backup otomatis Android (data aktivasi tidak ikut tersalin ke HP lain)
+          grep -q 'android:allowBackup' $M || sed -i 's#<application#<application android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="true"#' $M
+          # izin internet untuk aktivasi online (sekali)
+          grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
+          grep -q 'android.permission.INTERNET' $M || { echo "IZIN INTERNET TIDAK ADA DI MANIFEST"; exit 1; }
+          grep -q 'usesCleartextTraffic' $M || sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $M
+          cat $M | head -20
+
+      - run: flutter pub get
+
+      - name: Ikon aplikasi
+        run: dart run flutter_launcher_icons
+
+      - name: Kunci tanda tangan tetap (agar update APK bisa dipasang tanpa hapus aplikasi)
+        run: |
+          mkdir -p ~/.android
+          cp .github/debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Ganti nama APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk iuran-rt-demo.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iuran-rt-demo-apk
+          path: iuran-rt-demo.apk
+
+  emulator:
+    name: Uji di Emulator Android
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: iuran-rt-demo-apk
+
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Jalankan emulator, install & screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/emulator_test.sh iuran-rt-demo.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-emulator
+          path: shots/
